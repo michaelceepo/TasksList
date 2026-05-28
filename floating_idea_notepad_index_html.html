@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ideas and Projects</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --panel: rgba(255,255,255,0.52);
+      --panel-2: rgba(255,255,255,0.38);
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #0071e3;
+      --danger: #ff4d6d;
+      --border: rgba(255,255,255,0.65);
+      --shadow: 0 18px 60px rgba(15,23,42,0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(255,255,255,0.95), transparent 34%),
+        radial-gradient(circle at bottom right, rgba(219,234,254,0.7), transparent 40%),
+        linear-gradient(135deg, #f8fafc 0%, #eef2f7 40%, #e9eef5 100%);
+      color: var(--text);
+      user-select: none;
+    }
+
+    .app-title {
+      position: fixed;
+      left: 88px;
+      top: 22px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .app-title h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.02em;
+      font-weight: 750;
+    }
+
+    .app-title p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    #addButton {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      width: 58px;
+      height: 58px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.7);
+      background: rgba(240,244,248,0.42);
+      color: rgba(55,65,81,0.88);
+      font-size: 34px;
+      line-height: 1;
+      cursor: pointer;
+      z-index: 10000;
+      box-shadow: 0 12px 35px rgba(15,23,42,0.08);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    #addButton:hover {
+      transform: scale(1.05);
+      background: rgba(248,250,252,0.58);
+      color: rgba(17,24,39,0.95);
+    }
+
+    #addButton.trash {
+      background: rgba(255,92,122,0.18);
+      color: var(--danger);
+      transform: scale(1.1) rotate(-4deg);
+    }
+
+    #board {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .note {
+      position: absolute;
+      width: 310px;
+      min-height: 230px;
+      border-radius: 28px;
+      border: 1px solid rgba(255,255,255,0.75);
+      background: rgba(255,255,255,0.38);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      overflow: hidden;
+      resize: both;
+      min-width: 240px;
+      min-height: 120px;
+      max-width: 92vw;
+      max-height: 82vh;
+    }
+
+    .note.dragging {
+      opacity: 0.92;
+      transform: scale(1.02);
+      outline: 2px solid rgba(0,113,227,0.18);
+    }
+
+    .note-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 14px 12px;
+      background: rgba(255,255,255,0.12);
+      cursor: grab;
+      border-bottom: 1px solid rgba(255,255,255,0.45);
+    }
+
+    .note-header:active { cursor: grabbing; }
+
+    .title-input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-weight: 750;
+      font-size: 15px;
+      user-select: text;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.55);
+      background: rgba(255,255,255,0.24);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 15px;
+      backdrop-filter: blur(10px);
+    }
+
+    .icon-btn:hover {
+      color: var(--text);
+      background: rgba(255,255,255,0.48);
+    }
+
+    .delete-btn:hover {
+      color: var(--danger);
+      border-color: rgba(255,92,122,0.35);
+    }
+
+    .note-body {
+      padding: 12px;
+      height: calc(100% - 54px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .note.minimized {
+      min-height: 54px;
+      height: 54px !important;
+      resize: none;
+    }
+
+    .note.minimized .note-body { display: none; }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .idea-input {
+      flex: 1;
+      border: 1px solid rgba(255,255,255,0.55);
+      outline: 0;
+      border-radius: 16px;
+      padding: 11px 13px;
+      background: rgba(255,255,255,0.35);
+      color: var(--text);
+      user-select: text;
+      min-width: 0;
+      backdrop-filter: blur(12px);
+    }
+
+    .add-item-btn {
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: 16px;
+      padding: 0 15px;
+      color: rgba(31,41,55,0.92);
+      background: rgba(240,244,248,0.55);
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 6px 18px rgba(15,23,42,0.06);
+    }
+
+    .items {
+      list-style: none;
+      margin: 0;
+      padding: 0 2px 10px 0;
+      overflow: auto;
+      flex: 1;
+    }
+
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.34);
+      user-select: text;
+    }
+
+    .item input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--accent);
+    }
+
+    .item-text {
+      flex: 1;
+      color: var(--text);
+      line-height: 1.35;
+      outline: none;
+      cursor: text;
+    }
+
+    .item.done .item-text {
+      color: var(--muted);
+      text-decoration: line-through;
+      opacity: 0.7;
+    }
+
+    .remove-item {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0 3px;
+    }
+
+    .remove-item:hover { color: var(--danger); }
+
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 10px 4px;
+    }
+
+    .help {
+      position: fixed;
+      right: 18px;
+      bottom: 16px;
+      color: rgba(17,24,39,0.58);
+      font-size: 12px;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      body { overflow: auto; }
+      #board { min-height: 100vh; }
+      .app-title { left: 84px; top: 18px; }
+      .app-title h1 { font-size: 15px; }
+      .app-title p { display: none; }
+      .note { width: 86vw; }
+      .help { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <button id="addButton" title="Add note">+</button>
+
+  
+
+  <main id="board"></main>
+  <div class="help">Saved automatically in this browser</div>
+
+  <script>
+    const STORAGE_KEY = "floating-idea-notepad-v1";
+    const board = document.getElementById("board");
+    const addButton = document.getElementById("addButton");
+
+    let notes = [];
+    let topZ = 20;
+    let dragState = null;
+
+    const starterNotes = [
+      {
+        title: "Programming Ideas",
+        x: 90,
+        y: 120,
+        width: 320,
+        height: 270,
+        minimized: false,
+        items: [
+          { text: "Desktop BTC price widget", done: false },
+          { text: "Simple VST idea tracker", done: false },
+          { text: "GitHub Pages tools hub", done: true }
+        ]
+      },
+      {
+        title: "Music Ideas",
+        x: 450,
+        y: 150,
+        width: 320,
+        height: 250,
+        minimized: false,
+        items: [
+          { text: "Film cue sketch", done: false },
+          { text: "Never Cursed riff bank", done: false }
+        ]
+      },
+      {
+        title: "Random Ideas",
+        x: 260,
+        y: 440,
+        width: 310,
+        height: 230,
+        minimized: false,
+        items: [
+          { text: "Add anything here", done: false }
+        ]
+      }
+    ];
+
+    function uid() {
+      return "note-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+
+    function loadNotes() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved) && saved.length) {
+          notes = saved;
+        } else {
+          notes = starterNotes.map(n => ({ ...n, id: uid() }));
+        }
+      } catch {
+        notes = starterNotes.map(n => ({ ...n, id: uid() }));
+      }
+    }
+
+    function saveNotes() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+    }
+
+    function getNote(id) {
+      return notes.find(note => note.id === id);
+    }
+
+    function render() {
+      board.innerHTML = "";
+      notes.forEach(note => board.appendChild(createNoteElement(note)));
+      saveNotes();
+    }
+
+    function createNoteElement(note) {
+      const el = document.createElement("section");
+      el.className = "note" + (note.minimized ? " minimized" : "");
+      el.dataset.id = note.id;
+      el.style.left = note.x + "px";
+      el.style.top = note.y + "px";
+      el.style.width = (note.width || 310) + "px";
+      el.style.height = (note.height || 240) + "px";
+      el.style.zIndex = note.z || 1;
+
+      el.innerHTML = `
+        <div class="note-header">
+          <input class="title-input" value="${escapeHtml(note.title)}" aria-label="Note title" />
+          <button class="icon-btn min-btn" title="Minimize">${note.minimized ? "+" : "−"}</button>
+          <button class="icon-btn delete-btn" title="Delete">×</button>
+        </div>
+        <div class="note-body">
+          <div class="add-row">
+            <input class="idea-input" placeholder="Add idea..." />
+            <button class="add-item-btn">Add</button>
+          </div>
+          <ul class="items"></ul>
+        </div>
+      `;
+
+      const header = el.querySelector(".note-header");
+      const titleInput = el.querySelector(".title-input");
+      const minBtn = el.querySelector(".min-btn");
+      const deleteBtn = el.querySelector(".delete-btn");
+      const ideaInput = el.querySelector(".idea-input");
+      const addItemBtn = el.querySelector(".add-item-btn");
+      const list = el.querySelector(".items");
+
+      renderItems(note, list);
+
+      titleInput.addEventListener("input", () => {
+        note.title = titleInput.value || "Untitled";
+        saveNotes();
+      });
+
+      minBtn.addEventListener("click", () => {
+        note.minimized = !note.minimized;
+        render();
+      });
+
+      deleteBtn.addEventListener("click", () => deleteNote(note.id));
+
+      function addItem() {
+        const text = ideaInput.value.trim();
+        if (!text) return;
+        note.items.push({ text, done: false });
+        ideaInput.value = "";
+        renderItems(note, list);
+        saveNotes();
+      }
+
+      addItemBtn.addEventListener("click", addItem);
+      ideaInput.addEventListener("keydown", e => {
+        if (e.key === "Enter") addItem();
+      });
+
+      header.addEventListener("pointerdown", e => {
+        if (e.target.closest("button") || e.target.closest("input")) return;
+        startDrag(e, el, note);
+      });
+
+      el.addEventListener("pointerdown", () => {
+        note.z = ++topZ;
+        el.style.zIndex = note.z;
+        saveNotes();
+      });
+
+      new ResizeObserver(() => {
+        if (!document.body.contains(el) || note.minimized) return;
+        const rect = el.getBoundingClientRect();
+        note.width = Math.round(rect.width);
+        note.height = Math.round(rect.height);
+        saveNotes();
+      }).observe(el);
+
+      return el;
+    }
+
+    function renderItems(note, list) {
+      list.innerHTML = "";
+      if (!note.items.length) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "No ideas yet. Add one above.";
+        list.appendChild(empty);
+        return;
+      }
+
+      note.items.forEach((item, index) => {
+        const li = document.createElement("li");
+        li.className = "item" + (item.done ? " done" : "");
+        li.innerHTML = `
+          <input type="checkbox" ${item.done ? "checked" : ""} />
+          <div class="item-text" contenteditable="true">${escapeHtml(item.text)}</div>
+          <button class="remove-item" title="Remove item">×</button>
+        `;
+
+        li.querySelector("input").addEventListener("change", e => {
+          item.done = e.target.checked;
+          li.classList.toggle("done", item.done);
+          saveNotes();
+        });
+
+        li.querySelector(".item-text").addEventListener("input", e => {
+          item.text = e.target.textContent.trim();
+          saveNotes();
+        });
+
+        li.querySelector(".remove-item").addEventListener("click", () => {
+          note.items.splice(index, 1);
+          renderItems(note, list);
+          saveNotes();
+        });
+
+        list.appendChild(li);
+      });
+    }
+
+    function startDrag(e, el, note) {
+      el.setPointerCapture(e.pointerId);
+      note.z = ++topZ;
+      el.style.zIndex = note.z;
+      el.classList.add("dragging");
+
+      const rect = el.getBoundingClientRect();
+      dragState = {
+        id: note.id,
+        pointerId: e.pointerId,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top
+      };
+
+      window.addEventListener("pointermove", onDrag);
+      window.addEventListener("pointerup", stopDrag, { once: true });
+    }
+
+    function onDrag(e) {
+      if (!dragState) return;
+      const note = getNote(dragState.id);
+      const el = document.querySelector(`[data-id="${dragState.id}"]`);
+      if (!note || !el) return;
+
+      note.x = Math.max(0, Math.min(window.innerWidth - 80, e.clientX - dragState.offsetX));
+      note.y = Math.max(0, Math.min(window.innerHeight - 54, e.clientY - dragState.offsetY));
+
+      el.style.left = note.x + "px";
+      el.style.top = note.y + "px";
+
+      if (isOverAddButton(e.clientX, e.clientY)) {
+        addButton.textContent = "🗑";
+        addButton.classList.add("trash");
+      } else {
+        addButton.textContent = "+";
+        addButton.classList.remove("trash");
+      }
+    }
+
+    function stopDrag(e) {
+      if (!dragState) return;
+      const id = dragState.id;
+      const el = document.querySelector(`[data-id="${id}"]`);
+      if (el) el.classList.remove("dragging");
+
+      if (isOverAddButton(e.clientX, e.clientY)) {
+        deleteNote(id);
+      }
+
+      addButton.textContent = "+";
+      addButton.classList.remove("trash");
+      dragState = null;
+      window.removeEventListener("pointermove", onDrag);
+      saveNotes();
+    }
+
+    function isOverAddButton(x, y) {
+      const rect = addButton.getBoundingClientRect();
+      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    }
+
+    function deleteNote(id) {
+      notes = notes.filter(note => note.id !== id);
+      render();
+    }
+
+    function addNote() {
+      const offset = notes.length * 24;
+      notes.push({
+        id: uid(),
+        title: "New Topic",
+        x: 120 + (offset % 360),
+        y: 120 + (offset % 240),
+        width: 310,
+        height: 240,
+        minimized: false,
+        z: ++topZ,
+        items: []
+      });
+      render();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    addButton.addEventListener("click", addNote);
+
+    loadNotes();
+    render();
+  </script>
+</body>
+</html>
